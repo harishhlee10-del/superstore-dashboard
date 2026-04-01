@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>AI Assistant — Atlas of Insights</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+<div class="app-layout">
+  {% set active="chatbot" %}{% include "_nav.html" %}
+  <div class="page-content">
+    <div class="page-header">
+      <h1 class="page-title"><span class="t1">AI</span><span class="t2">Assistant</span></h1>
+      <div class="page-meta"><p>Powered by your API key</p><p>Ask about <span>Superstore data</span></p></div>
+    </div>
+
+    <div class="chat-layout">
+      <!-- Left sidebar -->
+      <div class="chat-sidebar">
+        <div class="chat-info-card">
+          <div class="chat-info-title">🤖 About this Assistant</div>
+          <div class="chat-info-body">This AI assistant is ready to answer questions about your Superstore data. Connect your API key to activate it.</div>
+        </div>
+        <div class="chat-info-card">
+          <div class="chat-info-title" style="margin-bottom:10px">💬 Suggested Questions</div>
+          <div class="prompt-chips">
+            <div class="prompt-chip" onclick="fillPrompt(this)">Which category has the highest profit margin?</div>
+            <div class="prompt-chip" onclick="fillPrompt(this)">Why is the East region losing money?</div>
+            <div class="prompt-chip" onclick="fillPrompt(this)">What are the top 3 ways to improve profitability?</div>
+            <div class="prompt-chip" onclick="fillPrompt(this)">Explain the impact of discounts on profit.</div>
+            <div class="prompt-chip" onclick="fillPrompt(this)">Which sub-categories should we discontinue?</div>
+            <div class="prompt-chip" onclick="fillPrompt(this)">What seasonal trends exist in the data?</div>
+            <div class="prompt-chip" onclick="fillPrompt(this)">Compare Corporate vs Consumer segments.</div>
+          </div>
+        </div>
+        <div class="chat-info-card">
+          <div class="chat-info-title" style="color:var(--gold)">⚙️ API Configuration</div>
+          <div class="chat-info-body" style="margin-bottom:12px;font-size:0.75rem">Add your API endpoint and key in the chat JS section below. The integration point is clearly marked.</div>
+          <div class="api-code-block">POST /v1/messages<br/>Authorization: Bearer YOUR_KEY<br/>model: claude-...<br/>messages: [...]</div>
+        </div>
+      </div>
+
+      <!-- Chat main area -->
+      <div class="chat-main">
+        <div class="chat-header">
+          <div class="chat-avatar">🤖</div>
+          <div>
+            <div class="chat-name">Atlas AI Assistant</div>
+            <div class="chat-status">● Ready — Connect API to activate</div>
+          </div>
+          <div class="chat-api-badge">API Key Required</div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+          <!-- Welcome message -->
+          <div class="msg bot">
+            <div class="msg-avatar">🤖</div>
+            <div>
+              <div class="msg-bubble">
+                👋 Hello <b>{{ user }}</b>! I'm your Atlas AI Assistant, ready to help you analyze the Superstore dataset.<br/><br/>
+                I can answer questions about:<br/>
+                • 📊 Sales trends and patterns<br/>
+                • 💰 Profit &amp; loss analysis<br/>
+                • 🗺️ Regional performance<br/>
+                • 📦 Product &amp; category insights<br/>
+                • 🚚 Shipping &amp; logistics<br/><br/>
+                <span style="color:var(--gold);font-family:var(--font-mono);font-size:0.75rem">Connect your API key to start chatting →</span>
+              </div>
+              <div class="msg-time">Just now</div>
+            </div>
+          </div>
+
+          <!-- Data context card -->
+          <div class="msg bot">
+            <div class="msg-avatar">📊</div>
+            <div>
+              <div class="msg-bubble" style="background:rgba(245,200,66,0.06);border-color:rgba(245,200,66,0.2)">
+                <b style="color:var(--gold)">Dataset loaded into context:</b><br/>
+                <span style="font-family:var(--font-mono);font-size:0.72rem;line-height:1.9;color:var(--muted)">
+                  📁 500 orders · 2014–2017<br/>
+                  💰 Total Sales: ₹90.1L · Profit: ₹2.25L<br/>
+                  👥 358 customers · 481 unique orders<br/>
+                  🏷️ 3 categories · 17 sub-categories<br/>
+                  🗺️ 4 regions · USA only<br/>
+                  ⚠️ 19.4% loss-making orders
+                </span>
+              </div>
+              <div class="msg-time">System</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="chatInput" placeholder="Ask anything about the Superstore data… (API key required)" rows="1" onkeydown="handleKey(event)"></textarea>
+          <button class="chat-send" onclick="sendMessage()" title="Send">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+//  ATLAS AI ASSISTANT — API INTEGRATION POINT
+//  Replace the sendToAPI function below with your own API call.
+//  The function receives the full conversation history and
+//  should return the assistant's response as a string.
+// ─────────────────────────────────────────────────────────
+
+const DATASET_CONTEXT = `You are an AI assistant for the Atlas of Insights dashboard analyzing a Sample Superstore dataset.
+
+KEY DATASET FACTS (use these in every answer):
+- 500 orders from 2014-2017, United States only
+- Total Sales: ₹90.1L (USD $108,557) | Total Profit: ₹2.25L (USD $2,712) | Profit Margin: 2.5%
+- 358 unique customers, 481 unique orders, 1,882 units sold
+- Average discount: 15.9% | 19.4% of orders are loss-making
+- Worst sub-category: Machines (loss of ₹5,99,558)
+
+CATEGORIES:
+- Technology: ₹41.9L sales, -₹2.85L profit (LOSS - heavy discounting)
+- Furniture: ₹27.7L sales, ₹1.82L profit (6.6% margin)
+- Office Supplies: ₹20.4L sales, ₹3.28L profit (16.1% margin — BEST)
+
+REGIONS:
+- South: best margin (16.6%) | East: LOSS (−₹83,130 despite highest sales ₹36.6L)
+- West: ₹26.98L sales, ₹60,263 profit | Central: ₹13.57L sales, ₹33,073 profit
+
+SEGMENTS:
+- Corporate: 12.6% margin (BEST) | Consumer: -0.85% (LOSS) | Home Office: -0.35% (near-loss)
+
+TOP SUB-CATEGORIES BY PROFIT: Phones ₹1.91L, Paper ₹1.24L, Accessories ₹1.07L
+WORST: Machines −₹5.99L, Tables −₹4,557
+
+SHIPPING: Standard Class 57.8%, Second Class 19.6%, First Class 17.2%, Same Day 5.4%
+TOP STATES: New York ₹18.6L, California ₹14.0L, Ohio ₹8.6L
+
+All monetary values are in Indian Rupees (₹). 1 USD = 83 INR.
+Answer in a helpful, analytical tone. Be concise but insightful.`;
+
+let conversation = [];
+
+// ── ADD YOUR API CALL HERE ────────────────────────────────
+async function sendToAPI(messages) {
+  // REPLACE THIS ENTIRE FUNCTION BODY WITH YOUR API CALL
+  // Example with Anthropic Claude API:
+  //
+  // const response = await fetch("https://api.anthropic.com/v1/messages", {
+  //   method: "POST",
+  //   headers: {
+  //     "Content-Type": "application/json",
+  //     "x-api-key": "YOUR_API_KEY_HERE",
+  //     "anthropic-version": "2023-06-01"
+  //   },
+  //   body: JSON.stringify({
+  //     model: "claude-3-5-sonnet-20241022",
+  //     max_tokens: 1024,
+  //     system: DATASET_CONTEXT,
+  //     messages: messages
+  //   })
+  // });
+  // const data = await response.json();
+  // return data.content[0].text;
+
+  // PLACEHOLDER (remove when you add your API):
+  throw new Error("API_NOT_CONNECTED");
+}
+// ─────────────────────────────────────────────────────────
+
+function fillPrompt(el) {
+  document.getElementById('chatInput').value = el.textContent.trim();
+  document.getElementById('chatInput').focus();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function timeStr() {
+  return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+function appendMsg(role, text) {
+  const wrap = document.getElementById('chatMessages');
+  const isBot = role === 'bot';
+  const avatar = isBot ? '🤖' : (document.querySelector('.user-avatar')?.textContent || '👤');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div>
+      <div class="msg-bubble">${text}</div>
+      <div class="msg-time">${timeStr()}</div>
+    </div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function appendTyping() {
+  const wrap = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typingIndicator';
+  div.innerHTML = `<div class="msg-avatar">🤖</div><div><div class="msg-bubble" style="opacity:0.6;font-family:var(--font-mono);font-size:0.78rem;letter-spacing:0.05em">● ● ● thinking…</div></div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = 'auto';
+
+  appendMsg('user', text);
+  conversation.push({ role: 'user', content: text });
+  appendTyping();
+
+  try {
+    const reply = await sendToAPI(conversation);
+    document.getElementById('typingIndicator')?.remove();
+    // Format reply: newlines to <br>, bold **text**
+    const formatted = reply
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')
+      .replace(/\n/g,'<br/>');
+    appendMsg('bot', formatted);
+    conversation.push({ role: 'assistant', content: reply });
+  } catch(err) {
+    document.getElementById('typingIndicator')?.remove();
+    if (err.message === 'API_NOT_CONNECTED') {
+      appendMsg('bot', `<span style="color:var(--gold)">🔑 API not connected yet.</span><br/><br/>To activate this chatbot, open <code style="background:var(--surface);padding:2px 6px;border-radius:4px;font-size:0.75rem">templates/chatbot.html</code> and replace the <code style="background:var(--surface);padding:2px 6px;border-radius:4px;font-size:0.75rem">sendToAPI</code> function with your API call.<br/><br/>The dataset context is already loaded and ready — just add your key!`);
+    } else {
+      appendMsg('bot', `<span style="color:var(--coral)">⚠️ Error: ${err.message}</span>`);
+    }
+    // Don't add failed messages to history
+    conversation.pop();
+  }
+}
+
+// Auto-resize textarea
+document.getElementById('chatInput').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+</script>
+</body>
+</html>
